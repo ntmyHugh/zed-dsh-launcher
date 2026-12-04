@@ -1,0 +1,7 @@
+# GUI 依赖（本机系统 Python 已装 PyQt6 6.11 / PyQt6-WebEngine 6.11，
+# venv 用 --system-site-packages 复用它，无需重复下载）
+#
+# 全新机器：
+#   python -m pip install PyQt6 PyQt6-WebEngine
+#
+# 运行时其余全部来自标准库：sqlite3 / http.server / subprocess / json / base64。

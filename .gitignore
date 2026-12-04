@@ -6,3 +6,8 @@ config.local.*
 *.bak
 *.bak-*
 .tmp/
+
+# Python / Qt
+.venv/
+__pycache__/
+*.pyc
