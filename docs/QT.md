@@ -16,7 +16,7 @@ qtapp/core.py         status/start/release/clean/windows/link 业务逻辑
 qtapp/server.py       本地 API（同源 fetch，只监听 127.0.0.1）
 qtapp/ui.py           Qt 窗口 + 托盘 + 单实例 + WebEngine
 qtapp/cli.py          调试 CLI
-install.ps1           venv + 依赖检查 + 桌面快捷方式
+install.ps1           venv + 依赖检查（不写桌面快捷方式）
 ```
 
 ## 跑起来
@@ -26,7 +26,8 @@ cd <仓库目录>
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-之后双击桌面 `ss\DSH-Z.lnk`（`pythonw.exe`，无黑框）。
+安装后直接启动：`.\dist\DSH-Z\DSH-Z.exe`（打包版，需先 `build.ps1`）或
+`.\.venv\Scripts\pythonw.exe .\main.pyw`（源码版）。
 
 调试：
 

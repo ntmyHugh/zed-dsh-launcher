@@ -48,21 +48,8 @@ if ($probe.ExitCode -eq 0 -and $selfTest -match '"ok": true') {
     Write-Host "  自检未通过（exit=$($probe.ExitCode)），见 $probeErr"
 }
 
-# 4) 桌面快捷方式（无控制台）
-$desktop = [Environment]::GetFolderPath('Desktop')
-$targetDir = Join-Path $desktop 'ss'
-if (-not (Test-Path $targetDir)) { New-Item -ItemType Directory -Force -Path $targetDir | Out-Null }
-$lnk = Join-Path $targetDir 'DSH-Z.lnk'
-
-$shell = New-Object -ComObject WScript.Shell
-$shortcut = $shell.CreateShortcut($lnk)
-$shortcut.TargetPath = $pythonw
-$shortcut.Arguments = '"' + $main + '"'
-$shortcut.WorkingDirectory = $repo
-$shortcut.Description = 'DSH-Z — DSH + Zed 运维台'
-$shortcut.IconLocation = "$pythonw,0"
-$shortcut.Save()
-Write-Host "  已创建快捷方式: $lnk"
+# 4) 不创建桌面快捷方式（按需直接运行 exe 或 pythonw）
+$exe = Join-Path $repo 'dist\DSH-Z\DSH-Z.exe'
 
 # 5) 可选：开机自启（首次手动运行过再启用更稳妥）
 $startup = [Environment]::GetFolderPath('Startup')
@@ -71,6 +58,11 @@ if (Test-Path $startupLnk) { Remove-Item $startupLnk -Force }
 
 Write-Host ''
 Write-Host '完成。'
-Write-Host '  启动: 双击桌面 ss\DSH-Z.lnk（无控制台窗口）'
+if (Test-Path $exe) {
+    Write-Host "  启动（打包版）: $exe"
+} else {
+    Write-Host "  启动（源码版）: $pythonw `"$main`""
+    Write-Host '  需要便携版时再运行: .\build.ps1'
+}
 Write-Host '  调试: .\.venv\Scripts\python.exe -m qtapp.cli status'
 Write-Host '  日志: %LOCALAPPDATA%\DSH-Z\logs\app.log'
