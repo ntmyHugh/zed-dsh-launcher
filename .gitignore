@@ -16,3 +16,6 @@ __pycache__/
 build/
 dist/
 *.spec
+
+# EIT 录制文件（与本工具无关，避免污染 git status）
+*.rec
