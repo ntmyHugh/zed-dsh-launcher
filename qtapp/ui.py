@@ -157,17 +157,45 @@ def _run_selftest(app: QApplication, window: MainWindow) -> None:
             finish(2)
             return
         result["load"] = True
-        QTimer.singleShot(2500, read_back)
+        QTimer.singleShot(2500, exercise)
+
+    def exercise() -> None:
+        """点一次危险按钮 → 页内确认条出现 → 取消 → 不应发出任何请求。"""
+        js = """
+        const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+        (async () => {
+          const out = {
+            title: document.title,
+            badges: document.querySelectorAll('.badge').length,
+            tableRows: document.querySelectorAll('tbody tr').length,
+          };
+          const bar = document.getElementById('confirm');
+          document.getElementById('btn-clean-servers').click();
+          await sleep(400);
+          out.confirmVisible = !bar.hidden;
+          out.confirmText = (document.getElementById('confirm-text').textContent || '').slice(0, 24);
+          document.getElementById('confirm-cancel').click();
+          await sleep(300);
+          out.confirmClosed = bar.hidden;
+          out.logEmpty = !(document.getElementById('log').textContent || '').trim();
+
+          const w = await (await fetch('/api/windows')).json();
+          out.windowApiRows = (w.rows || []).length;
+          out.windowApiFirst = (w.rows || [])[0] || null;
+          out.windowApiHasOutput = typeof w.output === 'string' && w.output.length > 0;
+
+          document.getElementById('btn-windows').click();
+          await sleep(1500);
+          out.windowTableRows = document.querySelectorAll('#windows tbody tr').length;
+          window.__selftest = JSON.stringify(out);
+        })().catch(e => { window.__selftest = 'ERR ' + e; });
+        """
+        window.view.page().runJavaScript(js)
+        QTimer.singleShot(6000, read_back)
 
     def read_back() -> None:
-        js = (
-            "JSON.stringify({title: document.title,"
-            " rows: document.querySelectorAll('tbody tr').length,"
-            " badges: document.querySelectorAll('.badge').length,"
-            " error: (document.querySelector('#log')||{}).textContent || ''})"
-        )
         window.view.page().runJavaScript(
-            js, 0, lambda value: (result.update({"page": value}), finish(0))
+            "window.__selftest || ''", 0, lambda value: (result.update({"page": value}), finish(0))
         )
 
     window.view.loadFinished.connect(after_load)

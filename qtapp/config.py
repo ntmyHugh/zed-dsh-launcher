@@ -10,7 +10,6 @@ from pathlib import Path
 
 APP_NAME = "DSH-Z"
 APP_ID = "dsh-z"
-VERSION = "0.1.0"
 
 # 远端主机（与旧的 dsh-zed.js 保持一致，可在 config.local.py 里覆盖）
 HOST = "linuxServer"
@@ -28,9 +27,7 @@ WEB_DIR = REPO / "src" / "web"
 REMOTE_STATUS = REPO / "remote" / "zed-status.sh"
 
 RUN_DIR = DSH_HOME / "run"
-STATE_FILE = RUN_DIR / f"{APP_ID}-ui.json"
 LOG_DIR = LOCALAPPDATA / APP_NAME / "logs"
-CACHE_DIR = LOCALAPPDATA / APP_NAME / "cache"
 
 # 可选覆盖：仓库根目录 config.local.py（已在 .gitignore 中）
 _LOCAL_OVERRIDE = REPO / "config.local.py"

@@ -6,7 +6,6 @@ Zed 的 db 是 WAL 模式：读用 mode=ro URI；写之前必须退出 Zed，并
 from __future__ import annotations
 
 import sqlite3
-import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -113,6 +112,3 @@ def tail_log(lines: int = 200) -> str:
         return f"读取日志失败: {exc}"
     return "\n".join(text.splitlines()[-count:])
 
-
-def now_seconds() -> float:
-    return time.monotonic()

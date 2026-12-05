@@ -90,3 +90,33 @@ pre#log {
 
 body.busy { cursor: progress; }
 body.busy button { opacity: .6; pointer-events: none; }
+
+/* 页内确认条：替代 window.confirm，避免 QtWebEngine 弹原生对话框 */
+#confirm {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(720px, calc(100vw - 40px));
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #1b232b;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+  z-index: 50;
+}
+
+#confirm[hidden] { display: none; }
+
+#confirm .confirm-text {
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+#confirm .confirm-actions { display: flex; gap: 8px; flex: none; }
+#confirm .confirm-actions button { min-width: 72px; }

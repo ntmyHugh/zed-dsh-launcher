@@ -1,7 +1,7 @@
-# DSH-Z Qt 版（开发中）
+# DSH-Z Qt 版 —— 开发笔记
 
-`qtworktree` 分支：把原来的 Node CLI + 浏览器页面，替换成 **一个 Python 进程 + 一个 Qt 原生窗口**。
-不再需要终端窗口，也不再打开浏览器；`src/web` 前端原样复用，只换了外壳。
+把原来的 Node CLI + 浏览器页面，换成 **一个 Python 进程 + 一个 Qt 原生窗口**。
+不再需要终端窗口，也不再打开浏览器；`src/web` 前端复用，只换了外壳。
 
 ## 结构
 
@@ -11,49 +11,70 @@ qtapp/config.py       路径、主机名等常量（可用仓库根 config.local
 qtapp/proc.py         子进程封装（强制 CREATE_NO_WINDOW）
 qtapp/remote.py       ssh + 远端状态采集（复用 remote/zed-status.sh）
 qtapp/zeddb.py        Zed db（WAL）读写、备份、工作区清理
-qtapp/link.py         线程 session_id 绑定（link-zed-threads.js 的 Python 版）
+qtapp/link.py         线程 session_id 绑定
 qtapp/core.py         status/start/release/clean/windows/link 业务逻辑
-qtapp/server.py       本地 API（与旧 ui.js 相同的 HTTP 契约）
+qtapp/server.py       本地 API（同源 fetch，只监听 127.0.0.1）
 qtapp/ui.py           Qt 窗口 + 托盘 + 单实例 + WebEngine
-qtapp/cli.py          调试 CLI（对等性比对用）
-install-qt.ps1        venv + 依赖检查 + 桌面快捷方式
+qtapp/cli.py          调试 CLI
+install.ps1           venv + 依赖检查 + 桌面快捷方式
 ```
 
 ## 跑起来
 
 ```powershell
-cd D:\code\tools\zed-dsh-launcher-qtworktree
-powershell -ExecutionPolicy Bypass -File .\install-qt.ps1
+cd <仓库目录>
+powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 之后双击桌面 `ss\DSH-Z.lnk`（`pythonw.exe`，无黑框）。
 
-调试（有控制台）：
+调试：
 
 ```powershell
 .\.venv\Scripts\python.exe main.pyw            # 看启动异常
 .\.venv\Scripts\python.exe -m qtapp.cli status # 业务层直连
-.\.venv\Scripts\python.exe main.pyw --selftest # 离屏自检：加载页面 + 读表格行数
+.\.venv\Scripts\python.exe main.pyw --selftest # 离屏自检
 ```
 
-## 与 JS 版的对等性
+## 离屏自检覆盖什么
 
-已验证（同一时刻对比 `main` 分支的 `src/dsh-zed.js`）：
+`--selftest` 在 offscreen 平台加载真实页面，然后：
+
+1. 点一次「清理旧 server」，确认**页内确认条出现**；
+2. 点「取消」，确认确认条关闭、日志区仍然为空（即没有真的发出请求）；
+3. 请求 `/api/windows`，确认返回 JSON `rows`；
+4. 点「加载」按钮，确认恢复窗口表格被渲染出来。
+
+输出形如：
+
+```
+{"selftest": {"load": true, "page": "{\"confirmVisible\":true,\"confirmClosed\":true,
+ \"logEmpty\":true,\"windowApiRows\":37,\"windowTableRows\":37,...}", "ok": true}}
+```
+
+## 与旧 JS 版的对等性（清理前已比对）
+
+同一时刻对比 `main` 分支的 `src/dsh-zed.js`：
 
 | 项 | 结果 |
 |---|---|
 | `status --json` | 顶层键、servers/acp/locks 完全一致 |
 | `windows` 表格 | 逐字符一致 |
 | `link --dry-run` | 输出逐行一致 |
-| 前端页面 | 离屏自检：`load=true`，7 行表格（2 server + 2 acp + 3 锁） |
+| 前端页面 | 离屏自检通过，表格行数与真实数据一致 |
 
-## 已完成 / 未做
+## 设计取舍
 
-- [x] 本地 API 契约不变，前端零改动
-- [x] 全部子进程无窗口（`CREATE_NO_WINDOW`）
-- [x] SQLite 备份改用在线备份 API（比直接复制文件安全）
-- [x] 单实例、托盘、关闭最小化、窗口位置记忆
-- [ ] `window.confirm` 换成页内确认条（当前走 QtWebEngine 默认对话框）
-- [ ] `/api/windows` 从文本表格改为 JSON（前端那段正则最脆）
-- [ ] 旧 `bin/`、`desktop/`、`src/*.js` 的移除（等对等运行一段时间后）
-- [ ] PyInstaller `--onedir` 便携打包（当前是 venv + 快捷方式）
+- **本地 HTTP 而非自定义 scheme**：`src/web` 一行不用改就能复用；后续若要零端口，
+  可换 `QWebEngineUrlSchemeHandler` + `FetchApiAllowed`（Qt 6.6+）。
+- **页内确认条而非 `window.confirm`**：QtWebEngine 默认会弹原生对话框，风格割裂；
+  现在确认条是页面的一部分，`Esc` 取消、`Enter` 确认。
+- **`/api/windows` 返回 JSON**：旧版返回文本表格、前端用正则解析，字段一改就崩。
+- **确认交互放在前端**：后端所有动作都是「已确认」语义，CLI 复用同一层。
+
+## 还没做
+
+- PyInstaller `--onedir` 便携打包（当前是 venv + 桌面快捷方式）
+- 锁冲突后台告警 / 自动处理
+- 会话分支：`session/fork` + 新线程绑定
+- 集成 clangd 索引、串口状态

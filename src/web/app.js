@@ -4,6 +4,36 @@ const $ = (id) => document.getElementById(id);
 const logEl = $('log');
 let busy = false;
 let autoTimer = null;
+let pendingConfirm = null;
+
+/** 页内确认：返回 Promise<boolean>，替代 window.confirm。 */
+function askConfirm(message) {
+    if (!message) return Promise.resolve(true);
+    if (pendingConfirm) pendingConfirm(false);
+    $('confirm-text').textContent = message;
+    $('confirm').hidden = false;
+    $('confirm-ok').focus();
+    return new Promise((resolve) => {
+        pendingConfirm = (value) => {
+            $('confirm').hidden = true;
+            pendingConfirm = null;
+            resolve(value);
+        };
+    });
+}
+
+$('confirm-ok').addEventListener('click', () => pendingConfirm && pendingConfirm(true));
+$('confirm-cancel').addEventListener('click', () => pendingConfirm && pendingConfirm(false));
+document.addEventListener('keydown', (event) => {
+    if (!pendingConfirm) return;
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        pendingConfirm(false);
+    } else if (event.key === 'Enter') {
+        event.preventDefault();
+        pendingConfirm(true);
+    }
+});
 
 function log(text) {
     const stamp = new Date().toLocaleTimeString();
@@ -80,7 +110,7 @@ function render(data) {
 }
 
 async function action(payload, confirmText) {
-    if (confirmText && !window.confirm(confirmText)) return;
+    if (confirmText && !(await askConfirm(confirmText))) return;
     setBusy(true);
     try {
         const data = await api('/api/action', {
@@ -127,22 +157,19 @@ $('btn-windows').addEventListener('click', async () => {
     const body = $('windows').querySelector('tbody');
     body.replaceChildren();
     if (!data.ok) return;
-    const lines = (data.output || '').split('\n').slice(2);
-    for (const line of lines) {
-        const match = line.match(/^(\d+)\s+(.+?)\s{2,}(\S+ \S+)\s*$/);
-        if (!match) continue;
+    for (const item of data.rows || []) {
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
-        checkbox.value = match[1];
+        checkbox.value = item.id;
         checkbox.className = 'prune-box';
-        body.appendChild(row([checkbox, match[1], match[2].trim(), match[3]]));
+        body.appendChild(row([checkbox, item.id, item.path, item.timestamp]));
     }
 });
 
 $('btn-prune').addEventListener('click', async () => {
     const ids = [...document.querySelectorAll('.prune-box:checked')].map((box) => Number(box.value));
     if (ids.length === 0) return log('没有选中窗口');
-    if (!window.confirm(`删除恢复项 ${ids.join(', ')}？需要先退出 Zed。`)) return;
+    if (!(await askConfirm(`删除恢复项 ${ids.join(', ')}？需要先退出 Zed。`))) return;
     setBusy(true);
     try {
         const data = await api('/api/windows/prune', {

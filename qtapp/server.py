@@ -88,9 +88,18 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/windows":
             try:
-                self._send_json(200, {"ok": True, "output": core.windows_text()})
+                rows = core.windows()
+                items = [
+                    {
+                        "id": row.get("workspace_id"),
+                        "path": (str(row.get("paths") or "").split("\n")[0] or "(空)"),
+                        "timestamp": row.get("timestamp"),
+                    }
+                    for row in rows
+                ]
+                self._send_json(200, {"ok": True, "rows": items, "output": core.windows_text(rows)})
             except (CommandError, OSError) as exc:
-                self._send_json(500, {"ok": False, "output": str(exc)})
+                self._send_json(500, {"ok": False, "rows": [], "output": str(exc)})
             return
         if path == "/api/logs":
             query = parse_qs(parsed.query)
