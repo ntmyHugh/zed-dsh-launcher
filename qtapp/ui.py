@@ -10,7 +10,9 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
+from pathlib import Path
 
 from PyQt6.QtCore import QSettings, QSize, Qt, QTimer, QUrl
 from PyQt6.QtGui import QAction, QColor, QFont, QIcon, QLinearGradient, QPainter, QPixmap
@@ -147,7 +149,16 @@ def _run_selftest(app: QApplication, window: MainWindow) -> None:
     result: dict[str, object] = {}
 
     def finish(code: int = 0) -> None:
-        print(json.dumps({"selftest": result, "ok": code == 0}, ensure_ascii=False))
+        payload = json.dumps({"selftest": result, "ok": code == 0}, ensure_ascii=False)
+        if sys.stdout is not None:
+            print(payload)
+        # 打包成 --windowed 的 exe 时没有 stdout，用环境变量指定结果文件
+        target = os.environ.get("DSHZ_SELFTEST_OUT")
+        if target:
+            try:
+                Path(target).write_text(payload, encoding="utf-8")
+            except OSError:
+                pass
         window.api.stop()
         app.exit(code)
 

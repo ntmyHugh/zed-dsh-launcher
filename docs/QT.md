@@ -72,9 +72,20 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 - **`/api/windows` 返回 JSON**：旧版返回文本表格、前端用正则解析，字段一改就崩。
 - **确认交互放在前端**：后端所有动作都是「已确认」语义，CLI 复用同一层。
 
+## 打包
+
+`build.ps1` 用 PyInstaller `--onedir --windowed` 出 `dist\DSH-Z\DSH-Z.exe`：
+
+- 静态资源通过 `--add-data` 放进 `_internal\src\web`、`_internal\remote\zed-status.sh`，
+  运行时由 `config.RESOURCE_ROOT`（`sys._MEIPASS`）定位；
+- 图标 `assets/dsh-z.ico` 由 `tools/make_icon.py` 生成（Pillow 绘制，可重跑）；
+- 打包后自检靠 `DSHZ_SELFTEST_OUT` 环境变量落地 JSON，因为 `--windowed` 没有 stdout；
+- 产物 509 MB → 精简到 373 MB：删掉 `qtwebengine_devtools_resources*.pak`（仅开发者工具用）
+  和 `PyQt6/Qt6/translations`（无 tr() 调用）；
+- 实测冷启动到窗口出现约 3.2 秒，内存约 210 MB。
+
 ## 还没做
 
-- PyInstaller `--onedir` 便携打包（当前是 venv + 桌面快捷方式）
 - 锁冲突后台告警 / 自动处理
 - 会话分支：`session/fork` + 新线程绑定
 - 集成 clangd 索引、串口状态

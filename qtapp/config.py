@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 APP_NAME = "DSH-Z"
@@ -23,8 +24,11 @@ ZED_DB = LOCALAPPDATA / "Zed" / "db" / "0-stable" / "db.sqlite"
 ZED_LOG = LOCALAPPDATA / "Zed" / "logs" / "Zed.log"
 
 REPO = Path(__file__).resolve().parent.parent
-WEB_DIR = REPO / "src" / "web"
-REMOTE_STATUS = REPO / "remote" / "zed-status.sh"
+# PyInstaller --onedir：静态资源在 sys._MEIPASS（_internal/）下，不在源码树里
+FROZEN = bool(getattr(sys, "frozen", False))
+RESOURCE_ROOT = Path(getattr(sys, "_MEIPASS", REPO))
+WEB_DIR = RESOURCE_ROOT / "src" / "web"
+REMOTE_STATUS = RESOURCE_ROOT / "remote" / "zed-status.sh"
 
 RUN_DIR = DSH_HOME / "run"
 LOG_DIR = LOCALAPPDATA / APP_NAME / "logs"

@@ -51,6 +51,16 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 安装脚本会：创建 `.venv`（`--system-site-packages`，复用系统 PyQt6）→ 检查依赖 →
 跑一次离屏自检 → 在桌面 `ss` 目录创建 `DSH-Z.lnk`（指向 `pythonw.exe`，无控制台）。
 
+## 打包（可选，脱离 Python 环境）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+产物是 `dist\DSH-Z\`：`DSH-Z.exe`（无控制台）+ 同目录运行时，整个目录约 370 MB，可直接拷到
+其他 Windows 机器（PyQt6/QtWebEngine 已内置，不需要装 Python）。脚本会裁掉 devtools 资源和
+Qt 翻译，最后自动跑一次打包后的离屏自检。
+
 ## 使用
 
 双击桌面 `ss\DSH-Z.lnk`。关闭窗口 = 最小化到托盘；退出走托盘右键菜单。
